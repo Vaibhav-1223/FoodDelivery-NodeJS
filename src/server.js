@@ -14,10 +14,7 @@ async function startServer() {
   try {
     await sequelize.authenticate();
     console.log('Connected to PostgreSQL successfully.');
-
-    // Equivalent to spring.jpa.hibernate.ddl-auto=update
-    await sequelize.sync({ alter: true });
-    console.log('Database schema synchronized.');
+    console.log('Automatic schema alteration is disabled. Run "npm run migrate" to apply schema migrations safely.');
 
     app.listen(PORT, () => {
       console.log(`Server running on http://localhost:${PORT}`);
@@ -28,4 +25,8 @@ async function startServer() {
   }
 }
 
-startServer();
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = { startServer };

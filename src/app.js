@@ -6,14 +6,45 @@ const authRoutes = require('./routes/authRoutes');
 const productRoutes = require('./routes/productRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 
+const DEFAULT_ALLOWED_ORIGINS = [
+  'http://localhost:3000',
+  'http://localhost:5173',
+];
+
+function getAllowedOrigins() {
+  const raw = process.env.CORS_ORIGINS;
+  if (!raw || !raw.trim()) {
+    return DEFAULT_ALLOWED_ORIGINS;
+  }
+
+  return raw
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}
+
 const app = express();
 
-// CORS config matching SecurityConfig.java
-// Note: omitting allowedHeaders lets `cors` reflect Access-Control-Request-Headers,
-// which is required so browsers allow the `Authorization` header during preflight.
+// Configurable CORS (replaces wildcard `*`).
+// Omitting `allowedHeaders` lets `cors` reflect Access-Control-Request-Headers
+// so browsers allow `Authorization` and `Content-Type` on preflight requests.
 app.use(
   cors({
-    origin: '*',
+    origin(requestOrigin, callback) {
+      // Allow non-browser requests with no Origin header (e.g., curl, Postman, server-to-server)
+      if (!requestOrigin) {
+        return callback(null, true);
+      }
+
+      const normalizedOrigin = requestOrigin.replace(/\/+$/, '');
+      const allowedOrigins = getAllowedOrigins();
+
+      if (allowedOrigins.includes(normalizedOrigin)) {
+        return callback(null, true);
+      }
+
+      return callback(null, false);
+    },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     credentials: false,
   })
@@ -43,9 +74,12 @@ app.use((err, req, res, next) => {
     message = 'Resource already exists';
   } else if (err.name === 'SequelizeValidationError') {
     status = 400;
-    message = err.errors && err.errors.length > 0
-      ? err.errors.map((e) => e.message).join(', ')
-      : 'Validation error';
+    message =
+      err.errors && err.errors.length > 0
+        ? err.errors.map((e) => e.message).join(', ')
+        : 'Validation error';
+  } else if (status >= 500 && process.env.NODE_ENV === 'production') {
+    message = 'Internal Server Error';
   }
 
   if (status >= 500) {
@@ -54,5 +88,7 @@ app.use((err, req, res, next) => {
 
   res.status(status).json({ message });
 });
+
+app.getAllowedOrigins = getAllowedOrigins;
 
 module.exports = app;

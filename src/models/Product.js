@@ -46,6 +46,7 @@ const Product = sequelize.define(
     available: {
       type: DataTypes.BOOLEAN,
       allowNull: true,
+      defaultValue: true,
     },
   },
   {
