@@ -16,11 +16,40 @@ async function placeOrder(email, request) {
     throw err;
   }
 
-  const totalAmount = items.reduce((sum, item) => {
-    const price = Number(item.price) || 0;
-    const quantity = Number(item.quantity) || 0;
-    return sum + price * quantity;
-  }, 0);
+  const normalizedItems = items.map((item) => {
+    if (!item || typeof item !== 'object') {
+      const err = new Error('Each order item must be an object');
+      err.status = 400;
+      throw err;
+    }
+
+    const price = Number(item.price);
+    const quantity = Number(item.quantity);
+
+    if (!Number.isFinite(price) || price < 0) {
+      const err = new Error('Each order item must have a valid non-negative price');
+      err.status = 400;
+      throw err;
+    }
+
+    if (!Number.isInteger(quantity) || quantity <= 0) {
+      const err = new Error('Each order item must have a positive integer quantity');
+      err.status = 400;
+      throw err;
+    }
+
+    return {
+      productId: item.id,
+      name: item.name,
+      price,
+      quantity,
+    };
+  });
+
+  const totalAmount = normalizedItems.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0
+  );
 
   const savedOrder = await sequelize.transaction(async (transaction) => {
     const order = await Order.create(
@@ -32,11 +61,8 @@ async function placeOrder(email, request) {
       { transaction }
     );
 
-    const orderItemsPayload = items.map((item) => ({
-      productId: item.id,
-      name: item.name,
-      price: Number(item.price) || 0,
-      quantity: Number(item.quantity) || 0,
+    const orderItemsPayload = normalizedItems.map((item) => ({
+      ...item,
       orderId: order.id,
     }));
 

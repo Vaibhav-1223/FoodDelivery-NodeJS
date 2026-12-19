@@ -8,11 +8,19 @@ const OrderItem = sequelize.define(
       type: DataTypes.BIGINT,
       autoIncrement: true,
       primaryKey: true,
+      get() {
+        const value = this.getDataValue('id');
+        return value === null || value === undefined ? value : Number(value);
+      },
     },
     productId: {
       type: DataTypes.BIGINT,
       allowNull: true,
       field: 'product_id',
+      get() {
+        const value = this.getDataValue('productId');
+        return value === null || value === undefined ? value : Number(value);
+      },
     },
     name: {
       type: DataTypes.STRING,
@@ -30,6 +38,10 @@ const OrderItem = sequelize.define(
       type: DataTypes.BIGINT,
       allowNull: true,
       field: 'order_id',
+      get() {
+        const value = this.getDataValue('orderId');
+        return value === null || value === undefined ? value : Number(value);
+      },
     },
   },
   {

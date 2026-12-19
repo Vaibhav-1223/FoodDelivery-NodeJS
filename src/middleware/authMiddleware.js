@@ -8,7 +8,10 @@ async function authenticateJwt(req, res, next) {
     return res.status(401).json({ message: 'Missing or invalid Authorization header' });
   }
 
-  const token = header.slice(7);
+  const token = header.slice(7).trim();
+  if (!token) {
+    return res.status(401).json({ message: 'Missing or invalid Authorization header' });
+  }
 
   try {
     const payload = verifyToken(token);

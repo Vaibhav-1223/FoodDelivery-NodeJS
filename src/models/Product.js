@@ -8,6 +8,10 @@ const Product = sequelize.define(
       type: DataTypes.BIGINT,
       autoIncrement: true,
       primaryKey: true,
+      get() {
+        const value = this.getDataValue('id');
+        return value === null || value === undefined ? value : Number(value);
+      },
     },
     name: {
       type: DataTypes.STRING,

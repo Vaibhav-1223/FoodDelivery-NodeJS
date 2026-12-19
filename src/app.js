@@ -35,8 +35,18 @@ app.use((req, res) => {
 // Global error handler
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  const status = err.status || 500;
-  const message = err.message || 'Internal Server Error';
+  let status = err.status || 500;
+  let message = err.message || 'Internal Server Error';
+
+  if (err.name === 'SequelizeUniqueConstraintError') {
+    status = 409;
+    message = 'Resource already exists';
+  } else if (err.name === 'SequelizeValidationError') {
+    status = 400;
+    message = err.errors && err.errors.length > 0
+      ? err.errors.map((e) => e.message).join(', ')
+      : 'Validation error';
+  }
 
   if (status >= 500) {
     console.error(err);

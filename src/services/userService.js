@@ -4,13 +4,20 @@ const { User, Role } = require('../models');
 const SALT_ROUNDS = 10;
 
 async function register({ email, password }) {
-  if (!email || !password) {
+  if (
+    typeof email !== 'string' ||
+    !email.trim() ||
+    typeof password !== 'string' ||
+    !password
+  ) {
     const err = new Error('Email and password are required');
     err.status = 400;
     throw err;
   }
 
-  const existing = await User.findOne({ where: { email } });
+  const normalizedEmail = email.trim();
+
+  const existing = await User.findOne({ where: { email: normalizedEmail } });
   if (existing) {
     const err = new Error('Email is already registered');
     err.status = 409;
@@ -19,7 +26,7 @@ async function register({ email, password }) {
 
   const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
   const created = await User.create({
-    email,
+    email: normalizedEmail,
     password: hashedPassword,
     role: Role.ROLE_USER,
   });
@@ -29,13 +36,20 @@ async function register({ email, password }) {
 }
 
 async function authenticate(email, password) {
-  if (!email || !password) {
+  if (
+    typeof email !== 'string' ||
+    !email.trim() ||
+    typeof password !== 'string' ||
+    !password
+  ) {
     const err = new Error('Email and password are required');
     err.status = 400;
     throw err;
   }
 
-  const user = await User.scope('withPassword').findOne({ where: { email } });
+  const user = await User.scope('withPassword').findOne({
+    where: { email: email.trim() },
+  });
   if (!user) {
     const err = new Error('Invalid email or password');
     err.status = 401;
